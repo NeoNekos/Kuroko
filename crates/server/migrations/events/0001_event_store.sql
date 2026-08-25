@@ -1,0 +1,2 @@
+-- Kuroko 0.1 reserves a separate events migration history but does not create
+-- request-event business tables until the gateway milestone.

@@ -1,0 +1,5 @@
+allowBuilds:
+  '@tailwindcss/oxide': true
+  esbuild: true
+patchedDependencies:
+  '@kobalte/core@0.13.13': patches/@kobalte__core@0.13.13.patch

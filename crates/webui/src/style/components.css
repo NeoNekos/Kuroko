@@ -1,0 +1,392 @@
+@layer components {
+    [data-slot="app-shell"] {
+        min-height: 100dvh;
+        background: var(--background);
+        --motion-enter: cubic-bezier(0.16, 1, 0.3, 1);
+        --motion-exit: cubic-bezier(0.4, 0, 1, 1);
+        --motion-sidebar: 130ms;
+        --motion-overlay: 130ms;
+        --motion-sheet-enter: 170ms;
+        --motion-sheet-exit: 130ms;
+        --motion-dialog-enter: 150ms;
+        --motion-dialog-exit: 120ms;
+        --motion-popover: 120ms;
+    }
+
+    .app-sidebar-slot {
+        position: sticky;
+        top: 3.5rem;
+        align-self: flex-start;
+        flex: 0 0 auto;
+        width: 224px;
+        height: calc(100dvh - 3.5rem);
+        overflow: hidden;
+        transition: width var(--motion-sidebar, 130ms)
+            var(--motion-enter, cubic-bezier(0.16, 1, 0.3, 1));
+        will-change: width;
+    }
+
+    .app-sidebar-slot[data-collapsed="true"] {
+        width: 0;
+    }
+
+    .app-sidebar {
+        flex: 0 0 224px;
+        width: 224px;
+        min-width: 224px;
+        height: 100%;
+    }
+
+    [data-slot="button"],
+    [data-slot="select-trigger"],
+    [data-slot="text-field-input"],
+    [data-slot="number-field-control"] {
+        transition-property:
+            color, background-color, border-color, box-shadow, opacity;
+        transition-duration: 150ms;
+    }
+
+    [data-slot="button"]:focus-visible,
+    [data-slot="select-trigger"]:focus-visible,
+    [data-slot="text-field-input"]:focus-visible,
+    [data-slot="number-field-control"]:focus-within {
+        outline: none;
+        box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+    }
+
+    [data-slot="sheet-content"] {
+        box-shadow: -16px 0 40px
+            color-mix(in oklch, var(--foreground) 10%, transparent);
+        will-change: transform, opacity;
+    }
+
+    [data-slot="sheet-content"][data-side="left"] {
+        box-shadow: 16px 0 40px
+            color-mix(in oklch, var(--foreground) 10%, transparent);
+    }
+
+    [data-slot="skeleton"] {
+        background: var(--accent);
+        animation: kuroko-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    [data-slot="table-row"] {
+        transition: background-color 120ms ease;
+    }
+
+    [data-slot="table-row"]:hover {
+        background: color-mix(in oklch, var(--muted) 70%, transparent);
+    }
+
+    /* Kobalte exposes expanded/closed presence attributes instead of Radix's state attribute. */
+    [data-slot="sheet-overlay"][data-expanded],
+    [data-slot="dialog-overlay"][data-expanded],
+    [data-slot="alert-dialog-overlay"][data-expanded] {
+        animation: kuroko-fade-in var(--motion-overlay, 130ms)
+            var(--motion-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    }
+
+    [data-slot="sheet-overlay"][data-closed],
+    [data-slot="dialog-overlay"][data-closed],
+    [data-slot="alert-dialog-overlay"][data-closed] {
+        animation: kuroko-fade-out var(--motion-overlay, 130ms)
+            var(--motion-exit, cubic-bezier(0.4, 0, 1, 1)) both;
+    }
+
+    [data-slot="sheet-content"][data-expanded][data-side="right"] {
+        animation: kuroko-sheet-in-right var(--motion-sheet-enter, 170ms)
+            var(--motion-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    }
+
+    [data-slot="sheet-content"][data-closed][data-side="right"] {
+        animation: kuroko-sheet-out-right var(--motion-sheet-exit, 130ms)
+            var(--motion-exit, cubic-bezier(0.4, 0, 1, 1)) both;
+    }
+
+    [data-slot="sheet-content"][data-expanded][data-side="left"] {
+        animation: kuroko-sheet-in-left var(--motion-sheet-enter, 170ms)
+            var(--motion-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    }
+
+    [data-slot="sheet-content"][data-closed][data-side="left"] {
+        animation: kuroko-sheet-out-left var(--motion-sheet-exit, 130ms)
+            var(--motion-exit, cubic-bezier(0.4, 0, 1, 1)) both;
+    }
+
+    [data-slot="sheet-content"][data-expanded][data-side="top"] {
+        animation: kuroko-sheet-in-top var(--motion-sheet-enter, 170ms)
+            var(--motion-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    }
+
+    [data-slot="sheet-content"][data-closed][data-side="top"] {
+        animation: kuroko-sheet-out-top var(--motion-sheet-exit, 130ms)
+            var(--motion-exit, cubic-bezier(0.4, 0, 1, 1)) both;
+    }
+
+    [data-slot="sheet-content"][data-expanded][data-side="bottom"] {
+        animation: kuroko-sheet-in-bottom var(--motion-sheet-enter, 170ms)
+            var(--motion-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    }
+
+    [data-slot="sheet-content"][data-closed][data-side="bottom"] {
+        animation: kuroko-sheet-out-bottom var(--motion-sheet-exit, 130ms)
+            var(--motion-exit, cubic-bezier(0.4, 0, 1, 1)) both;
+    }
+
+    [data-slot="dialog-content"][data-expanded],
+    [data-slot="alert-dialog-content"][data-expanded] {
+        animation: kuroko-fade-in var(--motion-dialog-enter, 150ms)
+            var(--motion-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    }
+
+    [data-slot="dialog-content"][data-closed],
+    [data-slot="alert-dialog-content"][data-closed] {
+        animation: kuroko-fade-out var(--motion-dialog-exit, 120ms)
+            var(--motion-exit, cubic-bezier(0.4, 0, 1, 1)) both;
+    }
+
+    /* Popper-anchored surfaces scale from their computed anchor edge. The
+       Kobalte patch positions them with top/left instead of a translate, which
+       leaves `transform` free for animation. */
+    [data-slot="combobox-content"],
+    [data-slot="dropdown-content"],
+    [data-slot="hover-card-content"],
+    [data-slot="select-content"],
+    [data-slot="tooltip-content"] {
+        transform-origin: var(--kb-popper-content-transform-origin, center);
+        will-change: transform, opacity;
+    }
+
+    [data-slot="combobox-content"][data-expanded],
+    [data-slot="dropdown-content"][data-expanded],
+    [data-slot="hover-card-content"][data-expanded],
+    [data-slot="select-content"][data-expanded],
+    [data-slot="tooltip-content"][data-expanded] {
+        animation: kuroko-popover-in var(--motion-popover, 120ms)
+            var(--motion-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    }
+
+    [data-slot="combobox-content"][data-closed],
+    [data-slot="dropdown-content"][data-closed],
+    [data-slot="hover-card-content"][data-closed],
+    [data-slot="select-content"][data-closed],
+    [data-slot="tooltip-content"][data-closed] {
+        animation: kuroko-popover-out var(--motion-popover, 120ms)
+            var(--motion-exit, cubic-bezier(0.4, 0, 1, 1)) both;
+    }
+
+    [data-slot="status"] {
+        border-radius: var(--radius-sm);
+        font-size: 0.75rem;
+        line-height: 1rem;
+    }
+
+    @keyframes kuroko-pulse {
+        50% {
+            opacity: 0.5;
+        }
+    }
+
+    @keyframes kuroko-fade-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes kuroko-fade-out {
+        from {
+            opacity: 1;
+        }
+        to {
+            opacity: 0;
+        }
+    }
+
+    /* The toast region mounts outside the app shell, so it carries the motion
+       tokens it needs instead of inheriting them. */
+    [data-slot="toast-region"] {
+        --motion-enter: cubic-bezier(0.16, 1, 0.3, 1);
+        --motion-exit: cubic-bezier(0.32, 0, 0.67, 0);
+        --motion-toast-enter: 360ms;
+        --motion-toast-exit: 220ms;
+        /* Short rise: the fade carries the entrance, the travel only hints at
+           direction. A full-width slide reads as mechanical. */
+        --motion-toast-travel: 0.625rem;
+    }
+
+    [data-slot="toast"] {
+        will-change: transform, opacity;
+    }
+
+    [data-slot="toast"][data-opened] {
+        animation: kuroko-toast-in var(--motion-toast-enter, 360ms)
+            var(--motion-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+    }
+
+    [data-slot="toast"][data-closed] {
+        animation: kuroko-toast-out var(--motion-toast-exit, 220ms)
+            var(--motion-exit, cubic-bezier(0.32, 0, 0.67, 0)) both;
+    }
+
+    /* Swipe-to-dismiss tracks the pointer, so it overrides the entry animation.
+       These rules must stay after the opened/closed pair: equal specificity,
+       source order decides. */
+    [data-slot="toast"][data-swipe="move"] {
+        animation: none;
+        transform: translateX(var(--kb-toast-swipe-move-x, 0));
+    }
+
+    [data-slot="toast"][data-swipe="cancel"] {
+        animation: none;
+        transform: translateX(0);
+        transition: transform var(--motion-toast-enter, 360ms)
+            var(--motion-enter, cubic-bezier(0.16, 1, 0.3, 1));
+    }
+
+    [data-slot="toast"][data-swipe="end"] {
+        animation: kuroko-toast-swipe-out var(--motion-toast-exit, 220ms)
+            var(--motion-exit, cubic-bezier(0.32, 0, 0.67, 0)) both;
+    }
+
+    @keyframes kuroko-popover-in {
+        from {
+            opacity: 0;
+            transform: scale(0.96);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    @keyframes kuroko-popover-out {
+        from {
+            opacity: 1;
+            transform: scale(1);
+        }
+        to {
+            opacity: 0;
+            transform: scale(0.96);
+        }
+    }
+
+    @keyframes kuroko-toast-in {
+        from {
+            opacity: 0;
+            transform: translateY(var(--motion-toast-travel, 0.625rem));
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes kuroko-toast-out {
+        from {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        to {
+            opacity: 0;
+            transform: translateY(var(--motion-toast-travel, 0.625rem));
+        }
+    }
+
+    @keyframes kuroko-toast-swipe-out {
+        from {
+            opacity: 1;
+            transform: translateX(var(--kb-toast-swipe-end-x, 0px));
+        }
+        to {
+            opacity: 0;
+            transform: translateX(
+                calc(var(--kb-toast-swipe-end-x, 0px) + 100%)
+            );
+        }
+    }
+
+    @keyframes kuroko-sheet-in-right {
+        from {
+            transform: translateX(100%);
+        }
+        to {
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes kuroko-sheet-out-right {
+        from {
+            transform: translateX(0);
+        }
+        to {
+            transform: translateX(100%);
+        }
+    }
+
+    @keyframes kuroko-sheet-in-left {
+        from {
+            transform: translateX(-100%);
+        }
+        to {
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes kuroko-sheet-out-left {
+        from {
+            transform: translateX(0);
+        }
+        to {
+            transform: translateX(-100%);
+        }
+    }
+
+    @keyframes kuroko-sheet-in-top {
+        from {
+            transform: translateY(-100%);
+        }
+        to {
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes kuroko-sheet-out-top {
+        from {
+            transform: translateY(0);
+        }
+        to {
+            transform: translateY(-100%);
+        }
+    }
+
+    @keyframes kuroko-sheet-in-bottom {
+        from {
+            transform: translateY(100%);
+        }
+        to {
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes kuroko-sheet-out-bottom {
+        from {
+            transform: translateY(0);
+        }
+        to {
+            transform: translateY(100%);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation: none;
+            scroll-behavior: auto;
+            transition: none;
+        }
+    }
+}

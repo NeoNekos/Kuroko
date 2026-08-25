@@ -1,0 +1,196 @@
+@layer base {
+    :root {
+        --font-ui-default:
+            ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+            "Segoe UI", sans-serif;
+        --font-ui: var(--font-ui-default);
+        --font-code:
+            ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        --theme-hue: 0;
+        --theme-radius: 10px;
+        --radius-xs: max(0px, calc(var(--theme-radius) - 4px));
+        --radius-sm: max(0px, calc(var(--theme-radius) - 2px));
+        --radius-md: var(--theme-radius);
+        --radius-lg: min(20px, calc(var(--theme-radius) + 2px));
+        --radius-xl: min(24px, calc(var(--theme-radius) + 4px));
+
+        /* Hue tint per surface tier, zero by default so the palette below
+           resolves to the exact New York neutral scale. Every enabled value
+           stays well inside the sRGB chroma ceiling for its lightness; that
+           headroom is what keeps a hue from clamping to a flat edge colour. */
+        --tint-canvas: 0;
+        --tint-raised: 0;
+        --tint-fill: 0;
+        --tint-line: 0;
+        --tint-text: 0;
+        --tint-primary: 0;
+        --tint-ring: 0;
+        --tint-link: 0;
+        /* Pure white carries no chroma, so a tinted canvas drops a hair. */
+        --l-canvas: 1;
+
+        /* New York neutral light palette. */
+        --background: oklch(
+            var(--l-canvas) var(--tint-canvas) var(--theme-hue)
+        );
+        --foreground: oklch(0 0 0);
+        --card: oklch(var(--l-canvas) var(--tint-canvas) var(--theme-hue));
+        --card-foreground: oklch(0 0 0);
+        --popover: oklch(var(--l-canvas) var(--tint-canvas) var(--theme-hue));
+        --popover-foreground: oklch(0 0 0);
+        --primary: oklch(0.205 var(--tint-primary) var(--theme-hue));
+        --primary-foreground: oklch(0.985 0 0);
+        --secondary: oklch(0.97 var(--tint-fill) var(--theme-hue));
+        --secondary-foreground: oklch(0.205 0 0);
+        --muted: oklch(0.97 var(--tint-fill) var(--theme-hue));
+        --muted-foreground: oklch(0.556 var(--tint-text) var(--theme-hue));
+        --accent: oklch(0.97 var(--tint-fill) var(--theme-hue));
+        --accent-foreground: oklch(0.205 0 0);
+        --destructive: oklch(0.577 0.245 27.325);
+        --destructive-foreground: oklch(0.985 0 0);
+        --border: oklch(0.922 var(--tint-line) var(--theme-hue));
+        --input: oklch(0.922 var(--tint-line) var(--theme-hue));
+        --ring: oklch(0.708 var(--tint-ring) var(--theme-hue));
+        --link: oklch(0.45 var(--tint-link) var(--theme-hue));
+        --success: oklch(0.55 0.15 150);
+        --success-foreground: oklch(0.985 0 0);
+        --warning: oklch(0.72 0.16 78);
+        --warning-foreground: oklch(0.205 0 0);
+        --sidebar: oklch(0.985 var(--tint-raised) var(--theme-hue));
+        --sidebar-foreground: oklch(0 0 0);
+        --sidebar-primary: var(--primary);
+        --sidebar-primary-foreground: var(--primary-foreground);
+        --sidebar-accent: oklch(0.97 var(--tint-fill) var(--theme-hue));
+        --sidebar-accent-foreground: oklch(0.205 0 0);
+        --sidebar-border: transparent;
+        --sidebar-ring: var(--ring);
+        --surface: oklch(0.98 var(--tint-raised) var(--theme-hue));
+        --surface-foreground: var(--foreground);
+        --code: var(--surface);
+        --code-foreground: var(--surface-foreground);
+        --code-highlight: oklch(0.96 var(--tint-fill) var(--theme-hue));
+        --code-number: oklch(0.56 var(--tint-text) var(--theme-hue));
+        --selection: var(--primary);
+        --selection-foreground: var(--primary-foreground);
+    }
+
+    /* Hue enabled: a whisper on every surface so the page reads tinted while the
+       light/dark identity still leads. Each value is measured against the sRGB
+       ceiling at its lightness and keeps at least 1.4x headroom, so no hue ever
+       reaches the boundary. */
+    :root[data-hue="on"] {
+        --l-canvas: 0.99;
+        --tint-canvas: 0.0032;
+        --tint-raised: 0.0048;
+        --tint-fill: 0.01;
+        --tint-line: 0.02;
+        --tint-text: 0.026;
+    }
+
+    .dark {
+        /* New York neutral dark palette. */
+        --background: oklch(0.145 var(--tint-canvas) var(--theme-hue));
+        --foreground: oklch(0.985 0 0);
+        --card: oklch(0.205 var(--tint-raised) var(--theme-hue));
+        --card-foreground: oklch(0.985 0 0);
+        --popover: oklch(0.205 var(--tint-raised) var(--theme-hue));
+        --popover-foreground: oklch(0.985 0 0);
+        --primary: oklch(0.922 var(--tint-primary) var(--theme-hue));
+        --primary-foreground: oklch(0.205 0 0);
+        --secondary: oklch(0.269 var(--tint-fill) var(--theme-hue));
+        --secondary-foreground: oklch(0.985 0 0);
+        --muted: oklch(0.269 var(--tint-fill) var(--theme-hue));
+        --muted-foreground: oklch(0.708 var(--tint-text) var(--theme-hue));
+        --accent: oklch(0.269 var(--tint-fill) var(--theme-hue));
+        --accent-foreground: oklch(0.985 0 0);
+        --destructive: oklch(0.704 0.191 22.216);
+        --destructive-foreground: oklch(0.985 0 0);
+        /* Translucent white over an already tinted card, so it inherits the
+           tint optically and needs none of its own. */
+        --border: oklch(1 0 0 / 10%);
+        --input: oklch(1 0 0 / 15%);
+        --ring: oklch(0.556 var(--tint-ring) var(--theme-hue));
+        --link: oklch(0.78 var(--tint-link) var(--theme-hue));
+        --success: oklch(0.7 0.14 150);
+        --success-foreground: oklch(0.145 0 0);
+        --warning: oklch(0.78 0.14 78);
+        --warning-foreground: oklch(0.145 0 0);
+        --sidebar: oklch(0.205 var(--tint-raised) var(--theme-hue));
+        --sidebar-foreground: oklch(0.985 0 0);
+        --sidebar-primary: var(--primary);
+        --sidebar-primary-foreground: var(--primary-foreground);
+        --sidebar-accent: oklch(0.269 var(--tint-fill) var(--theme-hue));
+        --sidebar-accent-foreground: oklch(0.985 0 0);
+        --sidebar-border: transparent;
+        --sidebar-ring: var(--ring);
+        --surface: oklch(0.2 var(--tint-raised) var(--theme-hue));
+        --surface-foreground: oklch(0.708 0 0);
+        --code: var(--surface);
+        --code-foreground: var(--surface-foreground);
+        --code-highlight: oklch(0.27 var(--tint-fill) var(--theme-hue));
+        --code-number: oklch(0.72 var(--tint-text) var(--theme-hue));
+        --selection: var(--primary);
+        --selection-foreground: var(--primary-foreground);
+    }
+
+    /* Dark surfaces sit far from white, so they hold more chroma at the same
+       perceived subtlety than the light ones do. */
+    .dark[data-hue="on"] {
+        --tint-canvas: 0.008;
+        --tint-raised: 0.011;
+        --tint-fill: 0.015;
+        --tint-text: 0.02;
+    }
+
+    *,
+    ::before,
+    ::after {
+        box-sizing: border-box;
+        border-color: var(--border);
+    }
+
+    html {
+        min-width: 320px;
+        min-height: 100%;
+        background: var(--background);
+        color: var(--foreground);
+        font-family: var(--font-ui, var(--font-ui-default));
+        text-rendering: optimizeLegibility;
+    }
+
+    body {
+        margin: 0;
+        min-width: 320px;
+        min-height: 100vh;
+        background: var(--background);
+        color: var(--foreground);
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+        font: inherit;
+    }
+
+    button {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    input:disabled,
+    textarea:disabled,
+    select:disabled {
+        cursor: not-allowed;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background: color-mix(in oklch, var(--selection) 24%, transparent);
+        color: var(--selection-foreground);
+    }
+}

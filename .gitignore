@@ -1,0 +1,9 @@
+/target
+/crates/webui/node_modules
+/crates/webui/dist
+/crates/webui/app.config.timestamp_*.js
+
+# Runtime databases and SQLite sidecar files
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
