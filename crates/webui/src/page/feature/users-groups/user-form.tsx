@@ -1,16 +1,17 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { Button } from "@/components/button";
 import * as Combobox from "@/components/combobox";
+import * as NumberField from "@/components/number-field";
 import * as Select from "@/components/select";
 import * as TextField from "@/components/text-field";
 import { asApiError } from "@/lib/api/client";
-import type { ApiError } from "@/lib/api/errors";
 import type { Group } from "@/lib/api/groups";
 import type { User, UserInput } from "@/lib/api/users";
 import { snapshotDraft } from "@/lib/drafts";
 import { useI18n } from "@/lib/i18n";
 import { byteLength } from "@/lib/text";
 import { showErrorToast } from "@/page/feature/error-toast";
+import { type FieldErrors, mapApiError } from "@/page/feature/form-errors";
 
 const MAX_USERNAME_BYTES = 64;
 const MIN_PASSWORD_BYTES = 8;
@@ -24,6 +25,7 @@ const ownedFields = new Set([
     "role",
     "group_ids",
     "cost_limit_units",
+    "max_concurrency",
 ]);
 
 type UserFormProps = {
@@ -34,63 +36,12 @@ type UserFormProps = {
     onStateChange: (state: { dirty: boolean; submitting: boolean }) => void;
 };
 
-type FieldErrors = Record<string, string>;
-
 type GroupOption = {
     id: number;
     name: string;
     enabled: boolean;
     missing: boolean;
 };
-
-function validationMessage(
-    code: string,
-    serverMessage: string,
-    i18n: ReturnType<typeof useI18n>,
-): string {
-    const keys: Record<string, string> = {
-        required: "validation.required",
-        too_short: "validation.tooShort",
-        too_long: "validation.tooLong",
-        invalid: "validation.invalid",
-        conflict: "validation.conflict",
-        must_be_non_negative: "validation.mustBeNonNegative",
-        must_be_positive: "validation.mustBePositive",
-        duplicate_items: "validation.duplicateItems",
-        references_missing_resources: "validation.referencesMissingResources",
-    };
-    const key = keys[code];
-    if (!key) return serverMessage;
-    const translated = i18n.t(key);
-    return translated === key ? serverMessage : translated;
-}
-
-function pointerField(pointer: string): string | undefined {
-    if (!pointer.startsWith("/")) return undefined;
-    return pointer.slice(1).replaceAll("~1", "/").replaceAll("~0", "~");
-}
-
-function mapApiError(
-    error: ApiError,
-    i18n: ReturnType<typeof useI18n>,
-): { fields: FieldErrors; detail?: string; attributed: boolean } {
-    const fields: FieldErrors = {};
-    const unmatched: string[] = [];
-    for (const [pointer, issue] of Object.entries(error.fields)) {
-        const field = pointerField(pointer);
-        const message = validationMessage(issue.code, issue.message, i18n);
-        if (field && ownedFields.has(field)) {
-            fields[field] = message;
-        } else {
-            unmatched.push(`${pointer}: ${message}`);
-        }
-    }
-    return {
-        fields,
-        detail: unmatched.length > 0 ? unmatched.join(" ") : undefined,
-        attributed: unmatched.length === 0 && Object.keys(fields).length > 0,
-    };
-}
 
 export function UserForm(props: UserFormProps) {
     const i18n = useI18n();
@@ -108,6 +59,11 @@ export function UserForm(props: UserFormProps) {
             ? ""
             : String(props.user.cost_limit_units / 1_000_000),
     );
+    const [maxConcurrency, setMaxConcurrency] = createSignal(
+        props.user?.max_concurrency == null
+            ? ""
+            : String(props.user.max_concurrency),
+    );
     const [query, setQuery] = createSignal("");
     const [busy, setBusy] = createSignal(false);
     const [fieldErrors, setFieldErrors] = createSignal<FieldErrors>({});
@@ -118,6 +74,7 @@ export function UserForm(props: UserFormProps) {
         role: props.user?.role ?? "user",
         groupIds: props.user?.group_ids ?? [],
         costLimit: props.user?.cost_limit_units ?? null,
+        maxConcurrency: props.user?.max_concurrency ?? null,
     });
 
     const draftSnapshot = createMemo(() =>
@@ -128,6 +85,9 @@ export function UserForm(props: UserFormProps) {
             groupIds: [...groupIds()].sort((a, b) => a - b),
             costLimit: costLimit().trim()
                 ? Math.round(Number(costLimit()) * 1_000_000)
+                : null,
+            maxConcurrency: maxConcurrency().trim()
+                ? Number(maxConcurrency())
                 : null,
         }),
     );
@@ -212,6 +172,13 @@ export function UserForm(props: UserFormProps) {
                 );
             }
         }
+        const rawConcurrency = maxConcurrency().trim();
+        if (rawConcurrency) {
+            const value = Number(rawConcurrency);
+            if (!Number.isInteger(value) || value < 1) {
+                errors.max_concurrency = i18n.t("validation.mustBePositive");
+            }
+        }
         if (hasMissingGroups()) {
             errors.group_ids = i18n.t("groups.deletedGroupHint");
         }
@@ -236,10 +203,13 @@ export function UserForm(props: UserFormProps) {
                 cost_limit_units: rawLimit
                     ? Math.round(Number(rawLimit) * 1_000_000)
                     : null,
+                max_concurrency: maxConcurrency().trim()
+                    ? Number(maxConcurrency())
+                    : null,
                 ...(isCreate() || password() ? { password: password() } : {}),
             });
         } catch (reason) {
-            const mapped = mapApiError(asApiError(reason), i18n);
+            const mapped = mapApiError(asApiError(reason), i18n, ownedFields);
             setFieldErrors(mapped.fields);
             if (!mapped.attributed) showErrorToast(reason, i18n, mapped.detail);
         } finally {
@@ -346,34 +316,69 @@ export function UserForm(props: UserFormProps) {
                     </Show>
                 </TextField.Root>
 
-                <TextField.Root
-                    validationState={
-                        fieldErrors().cost_limit_units ? "invalid" : "valid"
-                    }
-                >
-                    <TextField.Label>
-                        {i18n.t("users.costLimit")}
-                    </TextField.Label>
-                    <TextField.Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={costLimit()}
-                        onInput={(event) => {
-                            setCostLimit(event.currentTarget.value);
-                            clearField("cost_limit_units");
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <TextField.Root
+                        validationState={
+                            fieldErrors().cost_limit_units ? "invalid" : "valid"
+                        }
+                    >
+                        <TextField.Label>
+                            {i18n.t("users.costLimit")}
+                        </TextField.Label>
+                        <TextField.Input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={costLimit()}
+                            onInput={(event) => {
+                                setCostLimit(event.currentTarget.value);
+                                clearField("cost_limit_units");
+                            }}
+                            disabled={busy()}
+                        />
+                        <TextField.Description>
+                            {i18n.t("users.costLimitDescription")}
+                        </TextField.Description>
+                        <Show when={fieldErrors().cost_limit_units}>
+                            <TextField.ErrorMessage>
+                                {fieldErrors().cost_limit_units}
+                            </TextField.ErrorMessage>
+                        </Show>
+                    </TextField.Root>
+
+                    <NumberField.Root
+                        value={maxConcurrency()}
+                        onChange={(value) => {
+                            setMaxConcurrency(value);
+                            clearField("max_concurrency");
                         }}
+                        minValue={1}
+                        step={1}
+                        validationState={
+                            fieldErrors().max_concurrency ? "invalid" : "valid"
+                        }
                         disabled={busy()}
-                    />
-                    <TextField.Description>
-                        {i18n.t("users.costLimitDescription")}
-                    </TextField.Description>
-                    <Show when={fieldErrors().cost_limit_units}>
-                        <TextField.ErrorMessage>
-                            {fieldErrors().cost_limit_units}
-                        </TextField.ErrorMessage>
-                    </Show>
-                </TextField.Root>
+                    >
+                        <NumberField.Label>
+                            {i18n.t("users.maxConcurrency")}
+                        </NumberField.Label>
+                        <NumberField.Control>
+                            <NumberField.Decrement />
+                            <NumberField.Input
+                                aria-label={i18n.t("users.maxConcurrency")}
+                            />
+                            <NumberField.Increment />
+                        </NumberField.Control>
+                        <NumberField.Description>
+                            {i18n.t("users.maxConcurrencyDescription")}
+                        </NumberField.Description>
+                        <Show when={fieldErrors().max_concurrency}>
+                            <NumberField.ErrorMessage>
+                                {fieldErrors().max_concurrency}
+                            </NumberField.ErrorMessage>
+                        </Show>
+                    </NumberField.Root>
+                </div>
 
                 <Combobox.Root<GroupOption>
                     multiple

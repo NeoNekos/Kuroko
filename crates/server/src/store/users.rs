@@ -11,6 +11,7 @@ pub(crate) struct StoredUser {
     pub enabled: bool,
     pub lifetime_cost_units: i64,
     pub cost_limit_units: Option<i64>,
+    pub max_concurrency: Option<i64>,
     pub created_at_ms: i64,
     pub updated_at_ms: i64,
     pub last_seen_at_ms: Option<i64>,
@@ -28,7 +29,7 @@ pub(crate) async fn find_active_by_username(
     username: &str,
 ) -> Result<Option<StoredUser>, sqlx::Error> {
     sqlx::query_as::<_, StoredUser>(
-        "SELECT id, username, password_hash, role, enabled, lifetime_cost_units, cost_limit_units, created_at_ms, updated_at_ms, (SELECT MAX(last_seen_at_ms) FROM admin_sessions WHERE user_id = users.id) AS last_seen_at_ms FROM users WHERE username = ? AND deleted_at_ms IS NULL",
+        "SELECT id, username, password_hash, role, enabled, lifetime_cost_units, cost_limit_units, max_concurrency, created_at_ms, updated_at_ms, (SELECT MAX(last_seen_at_ms) FROM admin_sessions WHERE user_id = users.id) AS last_seen_at_ms FROM users WHERE username = ? AND deleted_at_ms IS NULL",
     )
     .bind(username)
     .fetch_optional(pool)
@@ -37,7 +38,7 @@ pub(crate) async fn find_active_by_username(
 
 pub(crate) async fn list_active(pool: &SqlitePool) -> Result<Vec<StoredUser>, sqlx::Error> {
     sqlx::query_as::<_, StoredUser>(
-        "SELECT id, username, password_hash, role, enabled, lifetime_cost_units, cost_limit_units, created_at_ms, updated_at_ms, (SELECT MAX(last_seen_at_ms) FROM admin_sessions WHERE user_id = users.id) AS last_seen_at_ms FROM users WHERE deleted_at_ms IS NULL ORDER BY id",
+        "SELECT id, username, password_hash, role, enabled, lifetime_cost_units, cost_limit_units, max_concurrency, created_at_ms, updated_at_ms, (SELECT MAX(last_seen_at_ms) FROM admin_sessions WHERE user_id = users.id) AS last_seen_at_ms FROM users WHERE deleted_at_ms IS NULL ORDER BY id",
     )
     .fetch_all(pool)
     .await
@@ -48,7 +49,7 @@ pub(crate) async fn get_active(
     id: i64,
 ) -> Result<Option<StoredUser>, sqlx::Error> {
     sqlx::query_as::<_, StoredUser>(
-        "SELECT id, username, password_hash, role, enabled, lifetime_cost_units, cost_limit_units, created_at_ms, updated_at_ms, (SELECT MAX(last_seen_at_ms) FROM admin_sessions WHERE user_id = users.id) AS last_seen_at_ms FROM users WHERE id = ? AND deleted_at_ms IS NULL",
+        "SELECT id, username, password_hash, role, enabled, lifetime_cost_units, cost_limit_units, max_concurrency, created_at_ms, updated_at_ms, (SELECT MAX(last_seen_at_ms) FROM admin_sessions WHERE user_id = users.id) AS last_seen_at_ms FROM users WHERE id = ? AND deleted_at_ms IS NULL",
     )
     .bind(id)
     .fetch_optional(pool)
@@ -84,6 +85,7 @@ pub(crate) struct UserChanges<'a> {
     pub role: Option<&'a str>,
     pub enabled: Option<bool>,
     pub cost_limit_units: Option<Option<i64>>,
+    pub max_concurrency: Option<Option<i64>>,
     pub group_ids: Option<&'a [i64]>,
 }
 
@@ -95,19 +97,21 @@ pub(crate) async fn create(
     role: &str,
     enabled: bool,
     cost_limit_units: Option<i64>,
+    max_concurrency: Option<i64>,
     group_ids: &[i64],
     now_ms: i64,
 ) -> Result<StoredUser, UserWriteError> {
     let mut transaction = pool.begin().await?;
     validate_groups(&mut transaction, group_ids).await?;
     let result = sqlx::query(
-        "INSERT INTO users(username, password_hash, role, enabled, lifetime_cost_units, cost_limit_units, created_at_ms, updated_at_ms, deleted_at_ms) VALUES(?, ?, ?, ?, 0, ?, ?, ?, NULL)",
+        "INSERT INTO users(username, password_hash, role, enabled, lifetime_cost_units, cost_limit_units, max_concurrency, created_at_ms, updated_at_ms, deleted_at_ms) VALUES(?, ?, ?, ?, 0, ?, ?, ?, ?, NULL)",
     )
     .bind(username)
     .bind(password_hash)
     .bind(role)
     .bind(enabled)
     .bind(cost_limit_units)
+    .bind(max_concurrency)
     .bind(now_ms)
     .bind(now_ms)
     .execute(&mut *transaction)
@@ -123,6 +127,7 @@ pub(crate) async fn create(
         enabled,
         lifetime_cost_units: 0,
         cost_limit_units,
+        max_concurrency,
         created_at_ms: now_ms,
         updated_at_ms: now_ms,
         last_seen_at_ms: None,
@@ -177,6 +182,11 @@ pub(crate) async fn update(
             .push("cost_limit_units = ")
             .push_bind_unseparated(cost_limit_units);
     }
+    if let Some(max_concurrency) = changes.max_concurrency {
+        fields
+            .push("max_concurrency = ")
+            .push_bind_unseparated(max_concurrency);
+    }
     fields
         .push("updated_at_ms = MAX(updated_at_ms, ")
         .push_bind_unseparated(now_ms)
@@ -204,7 +214,7 @@ pub(crate) async fn update(
             .await?;
     }
     let user = sqlx::query_as::<_, StoredUser>(
-        "SELECT id, username, password_hash, role, enabled, lifetime_cost_units, cost_limit_units, created_at_ms, updated_at_ms, (SELECT MAX(last_seen_at_ms) FROM admin_sessions WHERE user_id = users.id) AS last_seen_at_ms FROM users WHERE id = ? AND deleted_at_ms IS NULL",
+        "SELECT id, username, password_hash, role, enabled, lifetime_cost_units, cost_limit_units, max_concurrency, created_at_ms, updated_at_ms, (SELECT MAX(last_seen_at_ms) FROM admin_sessions WHERE user_id = users.id) AS last_seen_at_ms FROM users WHERE id = ? AND deleted_at_ms IS NULL",
     )
     .bind(id)
     .fetch_one(&mut *transaction)
@@ -321,6 +331,7 @@ mod tests {
             "user",
             true,
             None,
+            None,
             &[first_group.id],
             100,
         )
@@ -425,6 +436,7 @@ mod tests {
             "user",
             true,
             None,
+            None,
             &[],
             100,
         )
@@ -470,6 +482,7 @@ mod tests {
             "password-hash",
             "user",
             true,
+            None,
             None,
             &[],
             100,

@@ -119,6 +119,7 @@ export function GroupTable(props: {
         rowKey: (group: Group) => group.id,
         columns,
         initialPageSize: 10,
+        storageKey: "groups",
     });
 
     return (

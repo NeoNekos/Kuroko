@@ -33,6 +33,8 @@ pub(crate) struct CreateUser {
     group_ids: Vec<i64>,
     #[serde(default)]
     cost_limit_units: Option<i64>,
+    #[serde(default)]
+    max_concurrency: Option<i64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -50,6 +52,8 @@ pub(crate) struct PatchUser {
     group_ids: OptionalField<Vec<i64>>,
     #[serde(default)]
     cost_limit_units: OptionalField<i64>,
+    #[serde(default)]
+    max_concurrency: OptionalField<i64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -61,6 +65,7 @@ pub(crate) struct UserResponse {
     group_ids: Vec<i64>,
     lifetime_cost_units: i64,
     cost_limit_units: Option<i64>,
+    max_concurrency: Option<i64>,
     created_at_ms: i64,
     updated_at_ms: i64,
     last_seen_at_ms: Option<i64>,
@@ -148,6 +153,7 @@ pub(crate) async fn create(
         request.role.as_str(),
         request.enabled,
         request.cost_limit_units,
+        request.max_concurrency,
         &request.group_ids,
         now_ms(),
     )
@@ -198,6 +204,7 @@ pub(crate) async fn patch(
     let enabled = request.enabled.into_value();
     let group_ids = request.group_ids.into_value();
     let cost_limit_units = request.cost_limit_units.into_nullable();
+    let max_concurrency = request.max_concurrency.into_nullable();
 
     match users::update(
         &state.stores.control,
@@ -208,6 +215,7 @@ pub(crate) async fn patch(
             role: role.map(Role::as_str),
             enabled,
             cost_limit_units,
+            max_concurrency,
             group_ids: group_ids.as_deref(),
         },
         now_ms(),
@@ -267,6 +275,7 @@ async fn response_for(
         group_ids,
         lifetime_cost_units: user.lifetime_cost_units,
         cost_limit_units: user.cost_limit_units,
+        max_concurrency: user.max_concurrency,
         created_at_ms: user.created_at_ms,
         updated_at_ms: user.updated_at_ms,
         last_seen_at_ms: user.last_seen_at_ms,
@@ -279,6 +288,7 @@ fn validate_create(request: &CreateUser) -> FieldIssues {
         Some(&request.password),
         &request.group_ids,
         request.cost_limit_units,
+        request.max_concurrency,
     )
 }
 
@@ -312,6 +322,10 @@ fn validate_patch_shape(request: &PatchUser) -> FieldIssues {
             FieldIssue::new("must_be_non_negative", "must not be negative"),
         );
     }
+    merge(
+        &mut fields,
+        validate_max_concurrency(request.max_concurrency.value().copied()),
+    );
     fields
 }
 
@@ -320,6 +334,7 @@ fn validate_values(
     password: Option<&str>,
     group_ids: &[i64],
     cost_limit_units: Option<i64>,
+    max_concurrency: Option<i64>,
 ) -> FieldIssues {
     let mut fields = validate_username(username);
     if let Some(password) = password {
@@ -330,6 +345,18 @@ fn validate_values(
         fields.insert(
             "/cost_limit_units".to_owned(),
             FieldIssue::new("must_be_non_negative", "must not be negative"),
+        );
+    }
+    merge(&mut fields, validate_max_concurrency(max_concurrency));
+    fields
+}
+
+fn validate_max_concurrency(max_concurrency: Option<i64>) -> FieldIssues {
+    let mut fields = FieldIssues::new();
+    if max_concurrency.is_some_and(|limit| limit <= 0) {
+        fields.insert(
+            "/max_concurrency".to_owned(),
+            FieldIssue::new("must_be_positive", "must be greater than zero"),
         );
     }
     fields
@@ -395,6 +422,7 @@ fn request_is_empty(request: &PatchUser) -> bool {
         && request.enabled.is_missing()
         && request.group_ids.is_missing()
         && request.cost_limit_units.is_missing()
+        && request.max_concurrency.is_missing()
 }
 
 fn write_error(error: UserWriteError, request_id: RequestId) -> Response {

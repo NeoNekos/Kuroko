@@ -135,7 +135,7 @@ async fn group_rest_keeps_duplicate_names_and_tombstone_identity() {
 }
 
 #[tokio::test]
-async fn admin_cannot_read_or_mutate_group_management_resources() {
+async fn admin_reads_groups_but_cannot_mutate_them_or_touch_users() {
     let process = TestProcess::start_http().await;
     let client = reqwest::Client::new();
     let root_cookie = bootstrap(&process, &client).await;
@@ -158,15 +158,53 @@ async fn admin_cannot_read_or_mutate_group_management_resources() {
     let admin_id = admin["id"].as_i64().unwrap();
     let admin_cookie = login(&process, &client, "operator", "operator password").await;
 
-    let requests = [
-        client
-            .get(format!("{}/api/v1/groups", process.base_url))
-            .header(header::COOKIE, &admin_cookie)
-            .send(),
-        client
-            .get(format!("{}/api/v1/groups/{group_id}", process.base_url))
-            .header(header::COOKIE, &admin_cookie)
-            .send(),
+    let readable = client
+        .get(format!("{}/api/v1/groups", process.base_url))
+        .header(header::COOKIE, &admin_cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(readable.status(), StatusCode::OK);
+    assert_eq!(
+        readable.json::<Value>().await.unwrap()["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1,
+        "admin reads the full group list"
+    );
+    let readable_item = client
+        .get(format!("{}/api/v1/groups/{group_id}", process.base_url))
+        .header(header::COOKIE, &admin_cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(readable_item.status(), StatusCode::OK);
+
+    // The self-service view is about grants, not about the read permission, so
+    // it stays empty for an admin nobody granted anything to.
+    let own = client
+        .get(format!("{}/api/v1/groups?scope=self", process.base_url))
+        .header(header::COOKIE, &admin_cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(own.status(), StatusCode::OK);
+    assert_eq!(own.json::<Value>().await.unwrap()["items"], json!([]));
+
+    let unknown_scope = client
+        .get(format!("{}/api/v1/groups?scope=all", process.base_url))
+        .header(header::COOKIE, &admin_cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(unknown_scope.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(
+        unknown_scope.json::<Value>().await.unwrap()["error"]["code"],
+        "invalid_request"
+    );
+
+    let mutations = [
         client
             .post(format!("{}/api/v1/groups", process.base_url))
             .header(header::COOKIE, &admin_cookie)
@@ -182,7 +220,7 @@ async fn admin_cannot_read_or_mutate_group_management_resources() {
             .header(header::COOKIE, &admin_cookie)
             .send(),
     ];
-    for request in requests {
+    for request in mutations {
         assert_eq!(request.await.unwrap().status(), StatusCode::FORBIDDEN);
     }
 

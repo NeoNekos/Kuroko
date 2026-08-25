@@ -536,6 +536,7 @@ mod tests {
             "user",
             true,
             None,
+            None,
             &[],
             100,
         )

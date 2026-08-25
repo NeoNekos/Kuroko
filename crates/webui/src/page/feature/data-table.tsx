@@ -38,6 +38,11 @@ import {
 import * as TextField from "@/components/text-field";
 import { cx } from "@/lib/cx";
 import { useI18n } from "@/lib/i18n";
+import {
+    readTablePreference,
+    type TablePreference,
+    writeTablePreference,
+} from "@/lib/table-preferences";
 
 export type DataTableRowId = string | number;
 
@@ -100,6 +105,7 @@ export type DataTableController<T, K extends DataTableRowId> = {
     clearSelection: () => void;
     columnVisible: (id: string) => boolean;
     toggleColumn: (id: string, visible: boolean) => void;
+    resetColumns: () => void;
 };
 
 export type CreateDataTableOptions<T, K extends DataTableRowId> = {
@@ -108,26 +114,38 @@ export type CreateDataTableOptions<T, K extends DataTableRowId> = {
     columns: Accessor<readonly DataTableColumn<T>[]>;
     canSelect?: (row: T) => boolean;
     initialPageSize?: number;
+    /**
+     * Identifies this table in localStorage. Column choices, rows per page and
+     * sorting are remembered when set; page and selection never are, since they
+     * belong to one visit rather than to the user's setup.
+     */
+    storageKey?: string;
 };
 
 export function createDataTable<T, K extends DataTableRowId>(
     options: CreateDataTableOptions<T, K>,
 ): DataTableController<T, K> {
+    const stored = options.storageKey
+        ? readTablePreference(options.storageKey)
+        : {};
+    const defaultPageSize = options.initialPageSize ?? 10;
     const [page, setPage] = createSignal(1);
     const [pageSize, setPageSizeSignal] = createSignal(
-        options.initialPageSize ?? 10,
+        stored.pageSize ?? defaultPageSize,
     );
     const [sort, setSortState] = createSignal<{
         id?: string;
         direction: "asc" | "desc";
     }>({
-        id: undefined,
-        direction: "asc",
+        id: stored.sortId,
+        direction: stored.sortDirection ?? "asc",
     });
     const [selectedKeys, setSelectedKeys] = createSignal<Set<string>>(
         new Set(),
     );
-    const [visibleIds, setVisibleIds] = createSignal<Set<string>>();
+    const [visibleIds, setVisibleIds] = createSignal<Set<string> | undefined>(
+        restoreVisibleIds(options.columns(), stored),
+    );
 
     const columns = createMemo(() => [...options.columns()]);
     const entries = createMemo<DataTableEntry<T, K>[]>(() =>
@@ -212,6 +230,20 @@ export function createDataTable<T, K extends DataTableRowId>(
         if (page() !== currentPage()) setPage(currentPage());
     });
 
+    const storageKey = options.storageKey;
+    if (storageKey) {
+        createEffect(() => {
+            const currentSort = sort();
+            const size = pageSize();
+            writeTablePreference(storageKey, {
+                ...columnOverrides(columns(), visibleIds()),
+                pageSize: size === defaultPageSize ? undefined : size,
+                sortId: currentSort.id,
+                sortDirection: currentSort.direction,
+            });
+        });
+    }
+
     const setPageSize = (value: number) => {
         setPageSizeSignal(value);
         setPage(1);
@@ -280,7 +312,46 @@ export function createDataTable<T, K extends DataTableRowId>(
         clearSelection: () => setSelectedKeys(new Set()),
         columnVisible,
         toggleColumn,
+        resetColumns: () => setVisibleIds(undefined),
     };
+}
+
+function columnDefaultsVisible<T>(column: DataTableColumn<T>): boolean {
+    return column.defaultVisible !== false;
+}
+
+function restoreVisibleIds<T>(
+    columns: readonly DataTableColumn<T>[],
+    stored: TablePreference,
+): Set<string> | undefined {
+    const hidden = new Set(stored.hidden ?? []);
+    const shown = new Set(stored.shown ?? []);
+    if (hidden.size === 0 && shown.size === 0) return undefined;
+    const ids = columns
+        .filter((column) => {
+            if (!column.hideable) return false;
+            if (shown.has(column.id)) return true;
+            if (hidden.has(column.id)) return false;
+            return columnDefaultsVisible(column);
+        })
+        .map((column) => column.id);
+    return new Set(ids);
+}
+
+function columnOverrides<T>(
+    columns: readonly DataTableColumn<T>[],
+    visibleIds: Set<string> | undefined,
+): { hidden: string[]; shown: string[] } {
+    const hidden: string[] = [];
+    const shown: string[] = [];
+    for (const column of columns) {
+        if (!column.hideable) continue;
+        const byDefault = columnDefaultsVisible(column);
+        const visible = visibleIds?.has(column.id) ?? byDefault;
+        if (visible === byDefault) continue;
+        (visible ? shown : hidden).push(column.id);
+    }
+    return { hidden, shown };
 }
 
 type DataTableContextValue<T, K extends DataTableRowId> = DataTableController<
@@ -751,6 +822,13 @@ export function DataTableColumnVisibility() {
                                 </Dropdown.CheckboxItem>
                             )}
                         </For>
+                    </Dropdown.Group>
+                    <Dropdown.Separator class="my-1 h-px bg-border" />
+                    <Dropdown.Group>
+                        <Dropdown.Item onSelect={table.resetColumns}>
+                            <RotateCcw aria-hidden="true" />
+                            {i18n.t("dataTable.resetColumns")}
+                        </Dropdown.Item>
                     </Dropdown.Group>
                 </Dropdown.Content>
             </Dropdown.Root>

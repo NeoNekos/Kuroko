@@ -10,21 +10,21 @@ import UserShield from "lucide-solid/icons/user-shield";
 import { createMemo, type JSX, Show } from "solid-js";
 import { Button } from "@/components/button";
 import * as Dropdown from "@/components/dropdown-menu";
-import * as HoverCard from "@/components/hover-card";
-import * as Progress from "@/components/progress";
 import { Skeleton } from "@/components/skeleton";
 import { Status } from "@/components/status";
 import * as Tooltip from "@/components/tooltip";
 import type { Group } from "@/lib/api/groups";
 import type { User } from "@/lib/api/users";
 import { useI18n } from "@/lib/i18n";
-import { formatCurrency, formatDateTime } from "@/lib/i18n/format";
+import { formatCurrency } from "@/lib/i18n/format";
+import { BillingCell } from "@/page/feature/billing-cell";
 import {
     createDataTable,
     DataTable,
     type DataTableColumn,
     type DataTableController,
 } from "@/page/feature/data-table";
+import { DateTimeCell } from "@/page/feature/date-time-cell";
 import { groupName } from "./model";
 
 export interface UserTableProps {
@@ -89,7 +89,12 @@ export function UserTable(props: UserTableProps) {
         {
             id: "billing",
             header: i18n.t("users.billing"),
-            cell: (user) => <UserBillingCell user={user} />,
+            cell: (user) => (
+                <BillingCell
+                    usedUnits={user.lifetime_cost_units}
+                    limitUnits={user.cost_limit_units}
+                />
+            ),
             sortable: true,
             sortValue: (user) => user.lifetime_cost_units,
             hideable: true,
@@ -159,6 +164,7 @@ export function UserTable(props: UserTableProps) {
         columns,
         canSelect: (user) => user.role !== "root",
         initialPageSize: 10,
+        storageKey: "users",
     });
 
     return (
@@ -338,110 +344,6 @@ function UserGroupsCell(props: { user: User; groups: Group[] }) {
                 </div>
             )}
         </Show>
-    );
-}
-
-function DateTimeCell(props: { value: number | null }) {
-    const i18n = useI18n();
-    const compact = () =>
-        props.value == null
-            ? i18n.t("common.notAvailable")
-            : formatDateTime(props.value, i18n.locale());
-    const precise = () =>
-        props.value == null
-            ? ""
-            : new Intl.DateTimeFormat(i18n.locale(), {
-                  dateStyle: "full",
-                  timeStyle: "medium",
-              }).format(props.value);
-    return (
-        <div class="max-w-40 min-w-0">
-            <Tooltip.Root openDelay={250} closeDelay={50}>
-                <Tooltip.Trigger
-                    as="span"
-                    tabIndex={0}
-                    class="inline-block max-w-full truncate align-middle text-xs tabular-nums text-muted-foreground"
-                >
-                    {compact()}
-                </Tooltip.Trigger>
-                <Show when={props.value != null}>
-                    <Tooltip.Content>{precise()}</Tooltip.Content>
-                </Show>
-            </Tooltip.Root>
-        </div>
-    );
-}
-
-function UserBillingCell(props: { user: User }) {
-    const i18n = useI18n();
-    const used = () => props.user.lifetime_cost_units / 1_000_000;
-    const limit = () =>
-        props.user.cost_limit_units === null
-            ? null
-            : props.user.cost_limit_units / 1_000_000;
-    const percentage = () =>
-        limit() === null || limit() === 0
-            ? 0
-            : Math.min(100, (used() / (limit() as number)) * 100);
-    const remaining = () =>
-        limit() === null ? null : Math.max(0, (limit() as number) - used());
-    const currency = (value: number) => formatCurrency(value, i18n.locale());
-    return (
-        <HoverCard.Root openDelay={250} closeDelay={80}>
-            <HoverCard.Trigger
-                as="span"
-                tabIndex={0}
-                class="block w-36 cursor-default"
-            >
-                <div class="flex items-center justify-between gap-2 font-mono text-xs">
-                    <span>{currency(used())}</span>
-                    <span class="text-muted-foreground">
-                        {limit() === null
-                            ? i18n.t("common.unlimited")
-                            : currency(limit() as number)}
-                    </span>
-                </div>
-                <Progress.Root
-                    value={percentage()}
-                    aria-label={i18n.t("users.usedPercentage")}
-                    class="mt-1.5"
-                >
-                    <Progress.Track>
-                        <Progress.Fill />
-                    </Progress.Track>
-                </Progress.Root>
-            </HoverCard.Trigger>
-            <HoverCard.Content>
-                <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-xs">
-                    <dt class="text-background/70">
-                        {i18n.t("users.usedPercentage")}
-                    </dt>
-                    <dd class="text-right font-medium tabular-nums">
-                        {percentage().toFixed(2)}%
-                    </dd>
-                    <dt class="text-background/70">
-                        {i18n.t("users.currentUsage")}
-                    </dt>
-                    <dd class="text-right font-mono">{currency(used())}</dd>
-                    <dt class="text-background/70">
-                        {i18n.t("users.remainingQuota")}
-                    </dt>
-                    <dd class="text-right font-mono">
-                        {remaining() === null
-                            ? i18n.t("common.unlimited")
-                            : currency(remaining() as number)}
-                    </dd>
-                    <dt class="text-background/70">
-                        {i18n.t("users.limitQuota")}
-                    </dt>
-                    <dd class="text-right font-mono">
-                        {limit() === null
-                            ? i18n.t("common.unlimited")
-                            : currency(limit() as number)}
-                    </dd>
-                </dl>
-            </HoverCard.Content>
-        </HoverCard.Root>
     );
 }
 

@@ -6,6 +6,7 @@ CREATE TABLE users (
     enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
     lifetime_cost_units INTEGER NOT NULL DEFAULT 0 CHECK (lifetime_cost_units >= 0),
     cost_limit_units INTEGER CHECK (cost_limit_units IS NULL OR cost_limit_units >= 0),
+    max_concurrency INTEGER CHECK (max_concurrency IS NULL OR max_concurrency > 0),
     created_at_ms INTEGER NOT NULL CHECK (created_at_ms >= 0),
     updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= created_at_ms),
     deleted_at_ms INTEGER CHECK (deleted_at_ms IS NULL OR deleted_at_ms >= created_at_ms),
@@ -110,6 +111,64 @@ CREATE TABLE user_groups (
 ) STRICT;
 
 CREATE INDEX user_groups_group_id_idx ON user_groups (group_id);
+
+CREATE TABLE access_keys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    -- Cleared on soft delete so a tombstone can never authenticate.
+    secret TEXT,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    -- References the group itself, never the grant: revoking a grant must not be
+    -- blocked by a key that selects it.
+    group_id INTEGER NOT NULL REFERENCES groups (id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+    lifetime_cost_units INTEGER NOT NULL DEFAULT 0 CHECK (lifetime_cost_units >= 0),
+    cost_limit_units INTEGER CHECK (cost_limit_units IS NULL OR cost_limit_units >= 0),
+    max_concurrency INTEGER CHECK (max_concurrency IS NULL OR max_concurrency > 0),
+    expires_at_ms INTEGER CHECK (expires_at_ms IS NULL OR expires_at_ms >= 0),
+    last_used_at_ms INTEGER CHECK (last_used_at_ms IS NULL OR last_used_at_ms >= 0),
+    created_at_ms INTEGER NOT NULL CHECK (created_at_ms >= 0),
+    updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= created_at_ms),
+    deleted_at_ms INTEGER CHECK (deleted_at_ms IS NULL OR deleted_at_ms >= created_at_ms),
+    CHECK (deleted_at_ms IS NOT NULL OR (secret IS NOT NULL AND length(secret) > 0))
+) STRICT;
+
+CREATE UNIQUE INDEX access_keys_secret_idx
+    ON access_keys (secret)
+    WHERE secret IS NOT NULL;
+
+CREATE INDEX access_keys_user_id_idx ON access_keys (user_id);
+CREATE INDEX access_keys_group_id_idx ON access_keys (group_id);
+
+CREATE TRIGGER access_keys_protect_id_update
+BEFORE UPDATE OF id ON access_keys
+FOR EACH ROW
+WHEN NEW.id <> OLD.id
+BEGIN
+    SELECT RAISE(ABORT, 'access key id cannot be changed');
+END;
+
+CREATE TRIGGER access_keys_protect_owner_update
+BEFORE UPDATE OF user_id ON access_keys
+FOR EACH ROW
+WHEN NEW.user_id <> OLD.user_id
+BEGIN
+    SELECT RAISE(ABORT, 'access key owner cannot be changed');
+END;
+
+CREATE TRIGGER access_keys_protect_delete
+BEFORE DELETE ON access_keys
+FOR EACH ROW
+BEGIN
+    SELECT RAISE(ABORT, 'access keys cannot be physically deleted');
+END;
+
+CREATE TABLE access_key_models (
+    access_key_id INTEGER NOT NULL REFERENCES access_keys (id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    -- Free-form: a logical model ID has no existence record in this schema.
+    logical_model_id TEXT NOT NULL CHECK (length(trim(logical_model_id)) > 0),
+    PRIMARY KEY (access_key_id, logical_model_id)
+) STRICT;
 
 CREATE TABLE admin_sessions (
     id BLOB PRIMARY KEY NOT NULL CHECK (length(id) = 32),

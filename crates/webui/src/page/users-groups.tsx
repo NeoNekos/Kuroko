@@ -27,16 +27,16 @@ import {
     updateUser,
 } from "@/lib/api/users";
 import { useI18n } from "@/lib/i18n";
+import {
+    type DeleteTarget,
+    ResourceDeleteDialog,
+} from "@/page/feature/resource-delete-dialog";
 import { ResourceEmptyState } from "@/page/feature/resource-empty-state";
 import {
     type BatchOperation,
     ResourceToolbar,
 } from "@/page/feature/resource-toolbar";
 import { runBatch } from "@/page/feature/users-groups/batch";
-import {
-    DeleteDialog,
-    type DeleteTarget,
-} from "@/page/feature/users-groups/delete-dialog";
 import { GroupTable } from "@/page/feature/users-groups/group-table";
 import { filterGroups, filterUsers } from "@/page/feature/users-groups/model";
 import {
@@ -169,15 +169,25 @@ export function UsersGroupsPage() {
         await refetchGroups();
     };
 
-    const confirmDelete = async (target: DeleteTarget) => {
-        if (target.kind === "user") {
-            await deleteUser(target.resource.id);
+    const deleteUserTarget = (user: User): DeleteTarget => ({
+        name: user.username,
+        title: i18n.t("users.deleteTitle"),
+        description: i18n.t("users.deleteConfirm"),
+        confirm: async () => {
+            await deleteUser(user.id);
             await refetchUsers();
-        } else {
-            await deleteGroup(target.resource.id);
+        },
+    });
+
+    const deleteGroupTarget = (group: Group): DeleteTarget => ({
+        name: group.name,
+        title: i18n.t("groups.deleteTitle"),
+        description: i18n.t("groups.deleteConfirm"),
+        confirm: async () => {
+            await deleteGroup(group.id);
             await refetchGroups();
-        }
-    };
+        },
+    });
 
     return (
         <section class="flex w-full flex-col gap-4">
@@ -239,10 +249,7 @@ export function UsersGroupsPage() {
                                 setEditor({ kind: "user", resource: user })
                             }
                             onDelete={(user) =>
-                                setDeleteTarget({
-                                    kind: "user",
-                                    resource: user,
-                                })
+                                setDeleteTarget(deleteUserTarget(user))
                             }
                             onToggle={(user) =>
                                 runUserBatch(
@@ -318,10 +325,7 @@ export function UsersGroupsPage() {
                                 })
                             }
                             onDelete={(group) =>
-                                setDeleteTarget({
-                                    kind: "group",
-                                    resource: group,
-                                })
+                                setDeleteTarget(deleteGroupTarget(group))
                             }
                             onToggle={(group) =>
                                 runGroupBatch(
@@ -358,10 +362,9 @@ export function UsersGroupsPage() {
                 onSubmitGroup={submitGroup}
             />
 
-            <DeleteDialog
+            <ResourceDeleteDialog
                 target={deleteTarget()}
                 onClose={() => setDeleteTarget(undefined)}
-                onConfirm={confirmDelete}
             />
 
             <QuotaDialog

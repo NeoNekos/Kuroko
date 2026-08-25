@@ -28,6 +28,18 @@ export function listGroups(signal?: AbortSignal): Promise<GroupCollection> {
     });
 }
 
+/**
+ * The groups granted to the signed-in actor, which is the set an AccessKey may
+ * select. Root reads every group from the unscoped collection, but a grant is
+ * still something Root has to hold.
+ */
+export function listOwnGroups(signal?: AbortSignal): Promise<GroupCollection> {
+    return requestJson<GroupCollection>("/api/v1/groups?scope=self", {
+        method: "GET",
+        signal,
+    });
+}
+
 export function createGroup(
     input: GroupInput,
     signal?: AbortSignal,

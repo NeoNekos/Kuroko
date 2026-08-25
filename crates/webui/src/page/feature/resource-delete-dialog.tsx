@@ -3,26 +3,24 @@ import * as AlertDialog from "@/components/alert-dialog";
 import { Button } from "@/components/button";
 import * as TextField from "@/components/text-field";
 import { showToast } from "@/components/toast";
-import type { Group } from "@/lib/api/groups";
-import type { User } from "@/lib/api/users";
 import { useI18n } from "@/lib/i18n";
 import { createSticky } from "@/lib/sticky";
 import { showErrorToast } from "@/page/feature/error-toast";
 
-export type DeleteTarget =
-    | { kind: "user"; resource: User }
-    | { kind: "group"; resource: Group };
+/**
+ * Carries its own copy and action so the dialog stays resource-agnostic: the
+ * page already knows which endpoint to call and which wording applies.
+ */
+export type DeleteTarget = {
+    name: string;
+    title: string;
+    description: string;
+    confirm: () => Promise<void>;
+};
 
-export function targetLabel(target: DeleteTarget): string {
-    return target.kind === "user"
-        ? target.resource.username
-        : target.resource.name;
-}
-
-export function DeleteDialog(props: {
+export function ResourceDeleteDialog(props: {
     target: DeleteTarget | undefined;
     onClose: () => void;
-    onConfirm: (target: DeleteTarget) => Promise<void>;
 }) {
     const i18n = useI18n();
     const rendered = createSticky(() => props.target);
@@ -35,15 +33,14 @@ export function DeleteDialog(props: {
 
     const confirm = async () => {
         const target = props.target;
-        if (!target || name() !== targetLabel(target)) return;
+        if (!target || name() !== target.name) return;
         setBusy(true);
         try {
-            const deletedName = targetLabel(target);
-            await props.onConfirm(target);
+            await target.confirm();
             props.onClose();
             showToast({
                 title: i18n.t("common.deleted"),
-                description: deletedName,
+                description: target.name,
                 tone: "success",
                 closeLabel: i18n.t("common.close"),
             });
@@ -66,20 +63,14 @@ export function DeleteDialog(props: {
                     <AlertDialog.Content closeLabel={i18n.t("common.close")}>
                         <AlertDialog.Header>
                             <AlertDialog.Title>
-                                {current.kind === "user"
-                                    ? i18n.t("users.deleteTitle")
-                                    : i18n.t("groups.deleteTitle")}
+                                {current.title}
                             </AlertDialog.Title>
                             <AlertDialog.Description>
-                                {current.kind === "user"
-                                    ? i18n.t("users.deleteConfirm")
-                                    : i18n.t("groups.deleteConfirm")}
+                                {current.description}
                             </AlertDialog.Description>
                         </AlertDialog.Header>
                         <div class="flex flex-col gap-2">
-                            <p class="font-mono text-sm">
-                                {targetLabel(current)}
-                            </p>
+                            <p class="font-mono text-sm">{current.name}</p>
                             <TextField.Root>
                                 <TextField.Label>
                                     {i18n.t("common.confirmName")}
@@ -107,9 +98,7 @@ export function DeleteDialog(props: {
                             </AlertDialog.Cancel>
                             <Button
                                 variant="destructive"
-                                disabled={
-                                    name() !== targetLabel(current) || busy()
-                                }
+                                disabled={name() !== current.name || busy()}
                                 loading={busy()}
                                 onClick={() => void confirm()}
                             >

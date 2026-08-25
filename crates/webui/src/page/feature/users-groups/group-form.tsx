@@ -3,12 +3,12 @@ import { Button } from "@/components/button";
 import * as NumberField from "@/components/number-field";
 import * as TextField from "@/components/text-field";
 import { asApiError } from "@/lib/api/client";
-import type { ApiError } from "@/lib/api/errors";
 import type { Group, GroupInput } from "@/lib/api/groups";
 import { snapshotDraft } from "@/lib/drafts";
 import { useI18n } from "@/lib/i18n";
 import { byteLength } from "@/lib/text";
 import { showErrorToast } from "@/page/feature/error-toast";
+import { type FieldErrors, mapApiError } from "@/page/feature/form-errors";
 
 const MAX_NAME_BYTES = 128;
 const MAX_DESCRIPTION_BYTES = 4096;
@@ -22,58 +22,6 @@ type GroupFormProps = {
     onCancel: () => void;
     onStateChange: (state: { dirty: boolean; submitting: boolean }) => void;
 };
-
-type FieldErrors = Record<string, string>;
-
-function validationMessage(
-    code: string,
-    serverMessage: string,
-    i18n: ReturnType<typeof useI18n>,
-): string {
-    const keys: Record<string, string> = {
-        required: "validation.required",
-        too_long: "validation.tooLong",
-        invalid: "validation.invalid",
-        conflict: "validation.conflict",
-        out_of_range: "validation.invalid",
-    };
-    const key = keys[code];
-    if (!key) return serverMessage;
-    const translated = i18n.t(key);
-    return translated === key ? serverMessage : translated;
-}
-
-function pointerField(pointer: string): string | undefined {
-    if (!pointer.startsWith("/")) return undefined;
-    return pointer.slice(1).replaceAll("~1", "/").replaceAll("~0", "~");
-}
-
-/**
- * Splits a server error into per-control messages plus whatever pointer this
- * form owns no control for. A toast is only warranted when something is not
- * attributable to a control — an error the user's input cannot explain.
- */
-function mapApiError(
-    error: ApiError,
-    i18n: ReturnType<typeof useI18n>,
-): { fields: FieldErrors; detail?: string; attributed: boolean } {
-    const fields: FieldErrors = {};
-    const unmatched: string[] = [];
-    for (const [pointer, issue] of Object.entries(error.fields)) {
-        const field = pointerField(pointer);
-        const message = validationMessage(issue.code, issue.message, i18n);
-        if (field && ownedFields.has(field)) {
-            fields[field] = message;
-        } else {
-            unmatched.push(`${pointer}: ${message}`);
-        }
-    }
-    return {
-        fields,
-        detail: unmatched.length > 0 ? unmatched.join(" ") : undefined,
-        attributed: unmatched.length === 0 && Object.keys(fields).length > 0,
-    };
-}
 
 export function GroupForm(props: GroupFormProps) {
     const i18n = useI18n();
@@ -155,7 +103,7 @@ export function GroupForm(props: GroupFormProps) {
                 multiplier: Number(multiplier()),
             });
         } catch (reason) {
-            const mapped = mapApiError(asApiError(reason), i18n);
+            const mapped = mapApiError(asApiError(reason), i18n, ownedFields);
             setFieldErrors(mapped.fields);
             if (!mapped.attributed) showErrorToast(reason, i18n, mapped.detail);
         } finally {

@@ -56,6 +56,7 @@ export const enUS = {
     "dataTable.sortAscending": "Sort ascending",
     "dataTable.sortDescending": "Sort descending",
     "dataTable.resetSort": "Reset sorting",
+    "dataTable.resetColumns": "Restore default columns",
     "dataTable.hideColumn": "Hide column",
     "dataTable.pagination": "Pagination",
     "dataTable.page": "Page {{current}} of {{total}}",
@@ -69,6 +70,11 @@ export const enUS = {
     "dataTable.jumpDescription": "Enter a page number from 1 to {{total}}.",
     "dataTable.pageNumber": "Page number",
     "dataTable.invalidPage": "Enter a whole page number from 1 to {{total}}.",
+
+    "calendar.selectDate": "Select a date",
+    "calendar.previousMonth": "Previous month",
+    "calendar.nextMonth": "Next month",
+    "calendar.time": "Time",
 
     "nav.overview": "Overview",
     "nav.requests": "Audit log",
@@ -144,7 +150,47 @@ export const enUS = {
     "overview.time": "Time",
     "overview.completed": "Completed",
     "overview.failed": "Failed",
+    
     "accessKeys.title": "Access keys",
+    "accessKeys.create": "Create access key",
+    "accessKeys.edit": "Edit access key",
+    "accessKeys.name": "Key name",
+    "accessKeys.nameDescription": "How you will recognize this key later.",
+    "accessKeys.secret": "Secret",
+    "accessKeys.copySecret": "Copy the secret",
+    "accessKeys.secretHint":
+        "Click to copy. Press and hold to show the full secret.",
+    "accessKeys.copyFailed":
+        "Could not use the clipboard. The secret is now visible to copy manually.",
+    "accessKeys.group": "Billing group",
+    "accessKeys.selectGroup": "Select a group",
+    "accessKeys.groupDescription":
+        "Determines the access scope and the billing multiplier.",
+    "accessKeys.groupUnavailable": "Group unavailable",
+    "accessKeys.groupUnavailableHint":
+        "This group is no longer available to you. Choose another one.",
+    "accessKeys.noSelectableGroups":
+        "No group has been granted to you yet. Ask an administrator for access.",
+    "accessKeys.allowedModels": "Allowed models",
+    "accessKeys.allowedModelsDescription":
+        "One model ID per line. Leave empty to allow every model the group can reach.",
+    "accessKeys.anyModel": "Any model",
+    "accessKeys.modelCount": "{{count}} models",
+    "accessKeys.expiresAt": "Expires at",
+    "accessKeys.expiresAtDescription":
+        "Refused after this moment. Leave empty to never expire.",
+    "accessKeys.expired": "Expired",
+    "accessKeys.never": "Never",
+    "accessKeys.lastUsedAt": "Last used",
+    "accessKeys.concurrency": "Concurrency",
+    "accessKeys.formDescription":
+        "Manage the billing group, quota, expiry, and model filter.",
+    "accessKeys.deleteTitle": "Delete access key",
+    "accessKeys.deleteConfirm": "Type the key name to confirm deletion.",
+    "accessKeys.noAccessKeys": "No access keys have been created.",
+    "accessKeys.createDescription":
+        "Create a key to call the gateway from a client.",
+    "accessKeys.searchPlaceholder": "Search access keys",
     "requests.title": "Audit log",
     "channels.title": "Channels",
     "models.title": "Models",
@@ -162,15 +208,19 @@ export const enUS = {
     "users.groupAccess": "Permitted groups",
     "users.costLimit": "Cost limit",
     "users.billing": "Billing",
-    "users.usedPercentage": "Used percentage",
-    "users.currentUsage": "Current usage",
-    "users.remainingQuota": "Remaining quota",
-    "users.limitQuota": "Limit quota",
+    "users.maxConcurrency": "Concurrency limit",
+    "users.maxConcurrencyDescription":
+        "Simultaneous requests. Leave empty for unlimited.",
     "users.costLimitDescription":
         "Cumulative limit. Leave empty for unlimited.",
     "users.noUsers": "No users have been created.",
     "users.searchPlaceholder": "Search users",
     "users.createDescription": "Create a user account.",
+
+    "billing.usedPercentage": "Used percentage",
+    "billing.currentUsage": "Current usage",
+    "billing.remainingQuota": "Remaining quota",
+    "billing.limitQuota": "Limit quota",
 
     "groups.title": "Groups",
     "groups.name": "Group name",
@@ -214,6 +264,7 @@ export const enUS = {
     "validation.mustBePositive": "Use a positive value.",
     "validation.mustBeNonNegative": "Use zero or a positive value.",
     "validation.duplicateItems": "Remove duplicate items.",
+    "validation.tooManyItems": "Remove some items.",
     "validation.referencesMissingResources":
         "One or more referenced resources are missing.",
 

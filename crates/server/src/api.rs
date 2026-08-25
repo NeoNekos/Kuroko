@@ -9,6 +9,7 @@ use axum::{
 };
 use serde::Deserialize;
 
+pub(crate) mod access_keys;
 pub(crate) mod auth;
 pub(crate) mod groups;
 pub(crate) mod session;
@@ -21,6 +22,7 @@ use crate::{
 
 pub(crate) type FieldIssues = BTreeMap<String, FieldIssue>;
 
+pub(crate) const MAX_NAME_BYTES: usize = 128;
 pub(crate) const MAX_USERNAME_BYTES: usize = 64;
 pub(crate) const MIN_PASSWORD_BYTES: usize = 8;
 pub(crate) const MAX_PASSWORD_BYTES: usize = 1_024;
@@ -175,6 +177,16 @@ pub fn router() -> Router<AppState> {
             axum::routing::get(session::get)
                 .post(session::post)
                 .delete(session::delete),
+        )
+        .route(
+            "/access-keys",
+            axum::routing::get(access_keys::list).post(access_keys::create),
+        )
+        .route(
+            "/access-keys/{id}",
+            axum::routing::get(access_keys::get)
+                .patch(access_keys::patch)
+                .delete(access_keys::delete),
         )
         .route(
             "/groups",

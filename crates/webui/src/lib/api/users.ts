@@ -9,6 +9,7 @@ export interface User {
     group_ids: number[];
     lifetime_cost_units: number;
     cost_limit_units: number | null;
+    max_concurrency: number | null;
     created_at_ms: number;
     updated_at_ms: number;
     last_seen_at_ms: number | null;
@@ -25,6 +26,7 @@ export interface UserInput {
     enabled?: boolean;
     group_ids?: number[];
     cost_limit_units?: number | null;
+    max_concurrency?: number | null;
 }
 
 export function listUsers(signal?: AbortSignal): Promise<UserCollection> {

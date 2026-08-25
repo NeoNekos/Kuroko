@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Extension, Json, Path, State},
+    extract::{Extension, Json, Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
@@ -7,18 +7,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     api::{
-        FieldIssues, OptionalField,
-        auth::{Role, now_ms},
-        default_enabled, forbidden_error, json_rejection, reject_null, require_positive_id,
-        session::Authenticated,
-        validation,
+        FieldIssues, MAX_NAME_BYTES, OptionalField, auth::now_ms, default_enabled, forbidden_error,
+        json_rejection, reject_null, require_positive_id, session::Authenticated, validation,
     },
     error::{ApiError, FieldIssue, RequestId},
     state::AppState,
     store::groups::{self, GroupRow},
 };
 
-const MAX_NAME_BYTES: usize = 128;
 const MAX_DESCRIPTION_BYTES: usize = 4096;
 
 pub(crate) fn multiplier_to_micros(value: f64) -> Result<i64, &'static str> {
@@ -31,6 +27,22 @@ pub(crate) fn multiplier_to_micros(value: f64) -> Result<i64, &'static str> {
         return Err("must have at most six decimal places");
     }
     Ok(rounded as i64)
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ListQuery {
+    #[serde(default)]
+    scope: Option<Scope>,
+}
+
+/// `?scope=self` answers "which groups may I use", which every role needs for
+/// its own AccessKeys. It is deliberately independent of the management read
+/// permission, so it never widens what a role can see.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+enum Scope {
+    #[serde(rename = "self")]
+    Own,
 }
 
 #[derive(Debug, Deserialize)]
@@ -78,15 +90,15 @@ pub(crate) async fn list(
     State(state): State<AppState>,
     Extension(request_id): Extension<RequestId>,
     authenticated: Authenticated,
+    Query(query): Query<ListQuery>,
 ) -> Result<Json<GroupCollection>, ApiError> {
-    let rows = if authenticated.actor.role.can_read_all_groups() {
-        groups::list_all(&state.stores.control).await
-    } else if authenticated.actor.role == Role::User {
-        groups::list_for_user(&state.stores.control, authenticated.actor.id).await
-    } else {
-        return Err(forbidden_error(request_id));
-    }
-    .map_err(|error| ApiError::database(error, request_id))?;
+    let rows =
+        if query.scope == Some(Scope::Own) || !authenticated.actor.role.can_read_all_groups() {
+            groups::list_for_user(&state.stores.control, authenticated.actor.id).await
+        } else {
+            groups::list_all(&state.stores.control).await
+        }
+        .map_err(|error| ApiError::database(error, request_id))?;
     Ok(Json(GroupCollection {
         items: rows.into_iter().map(GroupResponse::from).collect(),
     }))
@@ -101,10 +113,8 @@ pub(crate) async fn get(
     let id = require_positive_id(id, request_id)?;
     let row = if authenticated.actor.role.can_read_all_groups() {
         groups::get(&state.stores.control, id).await
-    } else if authenticated.actor.role == Role::User {
-        groups::get_for_user(&state.stores.control, id, authenticated.actor.id).await
     } else {
-        return Err(forbidden_error(request_id));
+        groups::get_for_user(&state.stores.control, id, authenticated.actor.id).await
     }
     .map_err(|error| ApiError::database(error, request_id))?
     .ok_or_else(|| ApiError::not_found(request_id))?;

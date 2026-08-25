@@ -151,6 +151,7 @@
     [data-slot="combobox-content"],
     [data-slot="dropdown-content"],
     [data-slot="hover-card-content"],
+    [data-slot="popover-content"],
     [data-slot="select-content"],
     [data-slot="tooltip-content"] {
         transform-origin: var(--kb-popper-content-transform-origin, center);
@@ -160,6 +161,7 @@
     [data-slot="combobox-content"][data-expanded],
     [data-slot="dropdown-content"][data-expanded],
     [data-slot="hover-card-content"][data-expanded],
+    [data-slot="popover-content"][data-expanded],
     [data-slot="select-content"][data-expanded],
     [data-slot="tooltip-content"][data-expanded] {
         animation: kuroko-popover-in var(--motion-popover, 120ms)
@@ -169,6 +171,7 @@
     [data-slot="combobox-content"][data-closed],
     [data-slot="dropdown-content"][data-closed],
     [data-slot="hover-card-content"][data-closed],
+    [data-slot="popover-content"][data-closed],
     [data-slot="select-content"][data-closed],
     [data-slot="tooltip-content"][data-closed] {
         animation: kuroko-popover-out var(--motion-popover, 120ms)

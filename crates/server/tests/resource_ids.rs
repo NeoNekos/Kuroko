@@ -11,7 +11,7 @@ async fn item_routes_reject_non_positive_ids_after_authorization() {
     let client = reqwest::Client::new();
     let root_cookie = bootstrap(&process, &client).await;
 
-    for resource in ["groups", "users"] {
+    for resource in ["groups", "users", "access-keys"] {
         for id in [0, -1] {
             for method in [Method::GET, Method::PATCH, Method::DELETE] {
                 let url = format!("{}/api/v1/{resource}/{id}", process.base_url);

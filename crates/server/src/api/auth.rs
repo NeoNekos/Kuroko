@@ -42,7 +42,7 @@ impl Role {
     }
 
     pub fn can_read_all_groups(self) -> bool {
-        self == Self::Root
+        matches!(self, Self::Root | Self::Admin)
     }
 
     pub fn can_manage_users(self) -> bool {
@@ -69,11 +69,24 @@ pub enum CryptoError {
     Worker,
 }
 
+pub const ACCESS_SECRET_PREFIX: &str = "sk_";
+
 pub fn new_token() -> Result<(String, [u8; 32]), CryptoError> {
+    let token = random_secret()?;
+    let digest = token_digest(&token);
+    Ok((token, digest))
+}
+
+/// Client credentials share the session token derivation, distinguished only by
+/// a prefix so a leaked string is recognizable as a Kuroko access key.
+pub fn new_access_secret() -> Result<String, CryptoError> {
+    Ok(format!("{ACCESS_SECRET_PREFIX}{}", random_secret()?))
+}
+
+fn random_secret() -> Result<String, CryptoError> {
     let mut bytes = [0_u8; 32];
     getrandom::fill(&mut bytes).map_err(|error| CryptoError::Random(error.to_string()))?;
-    let token = URL_SAFE_NO_PAD.encode(bytes);
-    Ok((token.clone(), token_digest(&token)))
+    Ok(URL_SAFE_NO_PAD.encode(bytes))
 }
 
 pub fn token_digest(token: &str) -> [u8; 32] {
@@ -148,7 +161,7 @@ mod tests {
         assert!(!Role::Admin.can_manage_groups());
         assert!(!Role::User.can_manage_groups());
         assert!(Role::Root.can_read_all_groups());
-        assert!(!Role::Admin.can_read_all_groups());
+        assert!(Role::Admin.can_read_all_groups());
         assert!(!Role::User.can_read_all_groups());
         assert!(Role::Root.can_manage_users());
         assert!(!Role::Admin.can_manage_users());
