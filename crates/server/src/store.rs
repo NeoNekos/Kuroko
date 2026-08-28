@@ -2,6 +2,7 @@ pub(crate) mod access_keys;
 mod control;
 mod events;
 pub(crate) mod groups;
+pub(crate) mod models;
 pub(crate) mod sessions;
 pub(crate) mod users;
 

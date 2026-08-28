@@ -150,7 +150,7 @@ export const enUS = {
     "overview.time": "Time",
     "overview.completed": "Completed",
     "overview.failed": "Failed",
-    
+
     "accessKeys.title": "Access keys",
     "accessKeys.create": "Create access key",
     "accessKeys.edit": "Edit access key",
@@ -193,8 +193,38 @@ export const enUS = {
     "accessKeys.searchPlaceholder": "Search access keys",
     "requests.title": "Audit log",
     "channels.title": "Channels",
-    "models.title": "Models",
     "proxies.title": "Proxies",
+
+    "models.title": "Models",
+    "models.create": "Create model",
+    "models.edit": "Edit model",
+    "models.logicalModelId": "Model ID",
+    "models.logicalModelIdDescription":
+        "The ID clients send. Leaving a model unconfigured allows it at no charge.",
+    "models.displayName": "Display name",
+    "models.displayNameDescription": "Falls back to the model ID when empty.",
+    "models.vendor": "Vendor",
+    "models.vendorDescription": "For example anthropic or openai.",
+    "models.icon": "Icon",
+    "models.iconDescription": "Stored for future display. Not rendered yet.",
+    "models.description": "Description",
+    "models.pricing": "Pricing",
+    "models.pricingDescription": "Price per 1M tokens.",
+    "models.priceUnit": "US$/M",
+    "models.priceInput": "Input",
+    "models.priceOutput": "Output",
+    "models.priceCacheWrite": "Cache write",
+    "models.priceCacheRead": "Cache read",
+    "models.priceImage": "Image",
+    "models.formDescription":
+        "Manage pricing, availability, and display metadata.",
+    "models.deleteTitle": "Delete model",
+    "models.deleteConfirm":
+        "Type the model ID to confirm. The model returns to being unconfigured, which allows it at no charge.",
+    "models.noModels": "No models have been configured.",
+    "models.createDescription":
+        "Configure a model to price it or to refuse it.",
+    "models.searchPlaceholder": "Search models",
 
     "users.title": "Users",
     "users.role": "Role",

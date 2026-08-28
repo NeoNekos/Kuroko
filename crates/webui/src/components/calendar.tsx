@@ -73,7 +73,7 @@ function firstDayOfWeek(locale: string): number {
     };
     try {
         const resolved = new Intl.Locale(locale) as LocaleWithWeekInfo;
-        
+
         const firstDay =
             resolved.getWeekInfo?.().firstDay ?? resolved.weekInfo?.firstDay;
         if (firstDay) return firstDay % WEEK_LENGTH;

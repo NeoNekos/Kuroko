@@ -48,6 +48,11 @@ impl Role {
     pub fn can_manage_users(self) -> bool {
         self == Self::Root
     }
+
+    /// Runtime configuration is an operator concern, so Admin holds it in full.
+    pub fn can_manage_models(self) -> bool {
+        matches!(self, Self::Root | Self::Admin)
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -166,6 +171,9 @@ mod tests {
         assert!(Role::Root.can_manage_users());
         assert!(!Role::Admin.can_manage_users());
         assert!(!Role::User.can_manage_users());
+        assert!(Role::Root.can_manage_models());
+        assert!(Role::Admin.can_manage_models());
+        assert!(!Role::User.can_manage_models());
     }
 
     #[test]

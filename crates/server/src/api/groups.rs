@@ -7,15 +7,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     api::{
-        FieldIssues, MAX_NAME_BYTES, OptionalField, auth::now_ms, default_enabled, forbidden_error,
-        json_rejection, reject_null, require_positive_id, session::Authenticated, validation,
+        FieldIssues, MAX_DESCRIPTION_BYTES, MAX_NAME_BYTES, OptionalField, auth::now_ms,
+        default_enabled, forbidden_error, json_rejection, reject_null, require_positive_id,
+        session::Authenticated, validation,
     },
     error::{ApiError, FieldIssue, RequestId},
     state::AppState,
     store::groups::{self, GroupRow},
 };
-
-const MAX_DESCRIPTION_BYTES: usize = 4096;
 
 pub(crate) fn multiplier_to_micros(value: f64) -> Result<i64, &'static str> {
     if !value.is_finite() || !(0.0..=1000.0).contains(&value) {

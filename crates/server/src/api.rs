@@ -12,6 +12,7 @@ use serde::Deserialize;
 pub(crate) mod access_keys;
 pub(crate) mod auth;
 pub(crate) mod groups;
+pub(crate) mod models;
 pub(crate) mod session;
 pub(crate) mod users;
 
@@ -23,6 +24,8 @@ use crate::{
 pub(crate) type FieldIssues = BTreeMap<String, FieldIssue>;
 
 pub(crate) const MAX_NAME_BYTES: usize = 128;
+pub(crate) const MAX_DESCRIPTION_BYTES: usize = 4_096;
+pub(crate) const MAX_MODEL_ID_BYTES: usize = 256;
 pub(crate) const MAX_USERNAME_BYTES: usize = 64;
 pub(crate) const MIN_PASSWORD_BYTES: usize = 8;
 pub(crate) const MAX_PASSWORD_BYTES: usize = 1_024;
@@ -197,6 +200,16 @@ pub fn router() -> Router<AppState> {
             axum::routing::get(groups::get)
                 .patch(groups::patch)
                 .delete(groups::delete),
+        )
+        .route(
+            "/models",
+            axum::routing::get(models::list).post(models::create),
+        )
+        .route(
+            "/models/{id}",
+            axum::routing::get(models::get)
+                .patch(models::patch)
+                .delete(models::delete),
         )
         .route(
             "/users",

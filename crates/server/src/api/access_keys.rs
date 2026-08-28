@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     api::{
-        FieldIssues, MAX_NAME_BYTES, OptionalField,
+        FieldIssues, MAX_MODEL_ID_BYTES, MAX_NAME_BYTES, OptionalField,
         auth::{new_access_secret, now_ms},
         default_enabled, json_rejection, reject_null, require_positive_id,
         session::Authenticated,
@@ -20,7 +20,6 @@ use crate::{
     store::access_keys::{self, AccessKeyChanges, AccessKeyRow, AccessKeyWriteError, NewAccessKey},
 };
 
-const MAX_MODEL_ID_BYTES: usize = 256;
 const MAX_ALLOWED_MODELS: usize = 256;
 
 #[derive(Debug, Deserialize)]

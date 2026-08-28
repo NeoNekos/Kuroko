@@ -187,3 +187,44 @@ CREATE TABLE settings (
     key TEXT PRIMARY KEY NOT NULL CHECK (length(trim(key)) > 0),
     value BLOB NOT NULL
 ) STRICT;
+
+-- An optional override keyed by logical model ID, not the existence record for
+-- that model: an absent row means default pricing and no restriction, while a
+-- disabled row refuses the request.
+CREATE TABLE models (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    logical_model_id TEXT NOT NULL CHECK (length(trim(logical_model_id)) > 0),
+    display_name TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    vendor TEXT NOT NULL DEFAULT '',
+    icon TEXT NOT NULL DEFAULT '',
+    enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1)),
+    -- Cost units per 1,000,000 tokens. One cost unit is 1e-6 currency, matching
+    -- users.cost_limit_units, so `$3.00 / 1M tokens` is stored as 3000000. The
+    -- REST boundary exposes the currency rate as a float and quantizes here.
+    input_price_units_per_mtok INTEGER NOT NULL DEFAULT 0
+        CHECK (input_price_units_per_mtok BETWEEN 0 AND 1000000000000),
+    output_price_units_per_mtok INTEGER NOT NULL DEFAULT 0
+        CHECK (output_price_units_per_mtok BETWEEN 0 AND 1000000000000),
+    cache_write_price_units_per_mtok INTEGER NOT NULL DEFAULT 0
+        CHECK (cache_write_price_units_per_mtok BETWEEN 0 AND 1000000000000),
+    cache_read_price_units_per_mtok INTEGER NOT NULL DEFAULT 0
+        CHECK (cache_read_price_units_per_mtok BETWEEN 0 AND 1000000000000),
+    image_price_units_per_mtok INTEGER NOT NULL DEFAULT 0
+        CHECK (image_price_units_per_mtok BETWEEN 0 AND 1000000000000),
+    created_at_ms INTEGER NOT NULL CHECK (created_at_ms >= 0),
+    updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= created_at_ms)
+) STRICT;
+
+-- Physical deletion is allowed here, so no tombstone means a plain unique index
+-- is enough. AUTOINCREMENT still keeps audit-log ids from being reused.
+CREATE UNIQUE INDEX models_logical_model_id_idx ON models (logical_model_id);
+
+CREATE TRIGGER models_protect_id_update
+BEFORE UPDATE OF id ON models
+FOR EACH ROW
+WHEN NEW.id <> OLD.id
+BEGIN
+    SELECT RAISE(ABORT, 'model id cannot be changed');
+END;
+

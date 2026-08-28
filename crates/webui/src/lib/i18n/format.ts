@@ -67,6 +67,23 @@ export function formatCurrency(
     }).format(value);
 }
 
+/**
+ * The bare amount of a unit rate. The currency and the "per million tokens"
+ * part are left to the caller's label, so a rate reads as one uninterrupted
+ * token instead of having Intl place a currency symbol mid-string. Two fraction
+ * digits are enough for a spend total but not for a rate: a cache read can cost
+ * a small fraction of a cent.
+ */
+export function formatPriceAmount(
+    value: number,
+    locale: SupportedLocale,
+): string {
+    return new Intl.NumberFormat(locale, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 6,
+    }).format(value);
+}
+
 export function formatDateTime(
     value: number | Date,
     locale: SupportedLocale,

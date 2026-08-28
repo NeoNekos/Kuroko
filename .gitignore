@@ -7,3 +7,4 @@
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+kuroko.toml
